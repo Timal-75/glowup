@@ -176,28 +176,27 @@ const MEALS = [
 ];
 // jours : 0=dim … 6=sam
 const ROUT = {
- matin:{n:"Matin",items:[
-  {id:"s1",n:"SVR Sebiaclear",d:"Nettoyant"},
-  {id:"s2",n:"Anua Rice 70 Milky Toner",d:"Tapoter"},
-  {id:"s3",n:"Mixsoon Bean Essence",d:"2–3 gouttes"},
-  {id:"s4",n:"Anua Azelaic Acid 10",d:"Anti-boutons, marques"},
-  {id:"s5",n:"Hydratant",d:"Rice 70 Milk → Red Bean Water Gel"},
-  {id:"s6",n:"Purito",d:"Crème solaire, toujours en dernier"},
-  {id:"g1",n:"Shaker gainer",d:"Créatine du jour"},
+ matin:{n:"Matin · au réveil",hint:"Visage, dans cet ordre. Attends ~30 s entre chaque produit.",items:[
+  {id:"s1",n:"Nettoyant",p:"SVR Sebiaclear crème lavante",d:"Visage mouillé, masse 30 s, rince à l'eau tiède, sèche en tapotant.",w:"Enlève le sébum de la nuit sans agresser une peau à tendance acnéique."},
+  {id:"s2",n:"Toner",p:"Anua Rice 70 Glow Milky Toner",d:"Quelques gouttes dans les mains, tapote sur tout le visage.",w:"Réhydrate juste après le nettoyant (céramides, riz)."},
+  {id:"s3",n:"Essence",p:"Mixsoon Bean Essence",d:"2–3 gouttes, tapote jusqu'à absorption.",w:"Hydrate et lisse le grain de peau."},
+  {id:"s4",n:"Sérum anti-boutons",p:"Anua Azelaic Acid 10 + Hyaluron",d:"1 pression, étale sur tout le visage, insiste sur les zones à boutons.",w:"Acide azélaïque : boutons, rougeurs, marques brunes."},
+  {id:"s5",n:"Hydratant",p:"Anua Rice 70 Milk → ensuite BoJ Red Bean Water Gel",d:"Une noisette sur tout le visage.",w:"Garde l'hydratation et protège la barrière de la peau."},
+  {id:"s6",n:"Crème solaire",p:"Purito",d:"Toujours en dernier : 2 doigts de produit, même en hiver et même s'il ne fait pas beau.",w:"Les UV foncent les marques de boutons et vieillissent la peau."},
  ]},
- douche:{n:"Douche",items:[
-  {id:"c0",n:"SVR Topialyse",d:"Tout le corps"},
-  {id:"h1",n:"Shampoing",d:"Garnier avocat",days:[3,6]},
-  {id:"h2",n:"Masque cheveux Activilong",d:"Sur les longueurs, ~10 min",days:[6]},
-  {id:"c1",n:"Gommage La Rosée",d:"Dos + ventre, en douceur, rincer",days:[0,3]},
-  {id:"c2",n:"Paula's Choice 2% BHA",d:"Après la douche, peau sèche, dos + ventre, sans rincer",days:[1,2,4,5,6]},
-  {id:"h3",n:"Crème coiffante nourrissante",d:"Sel de mer en option pour la texture"},
+ douche:{n:"Soir · douche après la salle",hint:"L'ordre compte : cheveux d'abord, corps ensuite, soins après.",items:[
+  {id:"h1",n:"Shampoing",p:"Garnier Ultra Doux avocat",d:"Uniquement sur le cuir chevelu, masse, rince.",w:"Mercredi et samedi seulement : laver trop souvent assèche.",days:[3,6]},
+  {id:"h2",n:"Masque cheveux",p:"Activilong Actiforce",d:"Sur les longueurs, pas les racines. Laisse poser ~10 min pendant que tu fais la suite, puis rince bien.",w:"Nourrit sans aplatir (pas plus de 10 min).",days:[6]},
+  {id:"c0",n:"Savon corps",p:"SVR Topialyse",d:"Tout le corps.",w:"Gel doux, ne dessèche pas."},
+  {id:"c1",n:"Gommage dos + ventre",p:"La Rosée gommage corps",d:"Peau mouillée : 1 noisette, petits cercles doux 1 min sur le dos et le ventre, évite les boutons rouges, rince.",w:"Enlève les peaux mortes, lisse la peau. Ce jour-là, pas de BHA.",days:[0,3]},
+  {id:"h3",n:"Crème coiffante",p:"Ta crème nourrissante",d:"Sur cheveux essorés (presse avec la serviette, ne frotte pas), coiffe vers l'arrière avec les doigts. Spray au sel en option pour plus de texture.",w:"Cheveux doux et qui tiennent."},
+  {id:"c2",n:"Soin dos + ventre",p:"Paula's Choice 2 % BHA",d:"Après la douche, peau bien SÈCHE : couche fine sur le dos et le ventre (applicateur pour le dos). Ne rince pas.",w:"Débouche les pores, aide les taches à partir.",days:[1,2,4,5,6]},
  ]},
- soir:{n:"Soir · 2 min",items:[
-  {id:"p1",n:"SVR Sebiaclear",d:"Enlève solaire et sueur"},
-  {id:"p2",n:"Numbuzin No.1 B5",d:"Crème de nuit"},
-  {id:"k1",n:"Masque riz + miel",d:"Peau sèche, 15–20 min",days:[6]},
-  {id:"k2",n:"Masque haricot rouge",d:"Peau sèche, 5–10 min",days:[0]},
+ soir:{n:"Soir · visage (après la douche)",hint:"2 minutes. Le masque se met entre le nettoyant et la crème.",items:[
+  {id:"p1",n:"Nettoyant",p:"SVR Sebiaclear",d:"Masse 30 s, rince.",w:"Enlève solaire et sueur de la journée."},
+  {id:"k1",n:"Masque éclat",p:"BoJ Ground Rice and Honey Glow Mask",d:"Sur peau propre et SÈCHE, couche fine. Laisse 15–20 min, rince à l'eau tiède en massant.",w:"Exfolie doucement et donne de l'éclat (avant de sortir).",days:[6]},
+  {id:"k2",n:"Masque pores",p:"BoJ Red Bean Refreshing Pore Mask",d:"Sur peau propre et sèche, laisse 5–10 min (pas plus de 15), masse en rinçant à l'eau tiède.",w:"Argile : absorbe le sébum, nettoie les pores.",days:[0]},
+  {id:"p2",n:"Crème de nuit",p:"Numbuzin No.1 Pantothenic B5",d:"Une noisette sur tout le visage, en dernier.",w:"Apaise et répare pendant la nuit."},
  ]},
 };
 
@@ -217,7 +216,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clea
 
 /* ============ NAVIGATION ============ */
 let tab="seance";
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));render();scrollTo(0,0)});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;routDay=null;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));render();scrollTo(0,0)});
 function render(){({seance:rSeance,nutrition:rNutrition,routines:rRoutines,progres:rProgres})[tab]()}
 
 /* ============ SÉANCE ============ */
@@ -449,25 +448,42 @@ function rNutrition(){
 }
 
 /* ============ ROUTINES ============ */
+let routDay=null;
 function rRoutines(){
-  const dow=new Date().getDay(); const key="r"+today(); const done=S.checks[key]||[];
-  const blocks=Object.values(ROUT).map(b=>({n:b.n,items:b.items.filter(it=>!it.days||it.days.includes(dow))}));
+  const dow=routDay==null?new Date().getDay():routDay; const isToday=routDay==null||routDay===new Date().getDay();
+  const key="r"+today(); const done=isToday?(S.checks[key]||[]):[];
+  const blocks=Object.values(ROUT).map(b=>({...b,items:b.items.filter(it=>!it.days||it.days.includes(dow))}));
   const all=blocks.flatMap(b=>b.items); const nd=all.filter(i=>done.includes(i.id)).length;
+  const extras=all.filter(i=>i.days).map(i=>i.n.toLowerCase());
   $("#view").innerHTML=`
   <div class="top"><div class="date">${dateLong()}</div><h1>Routines</h1></div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px">${DAYORDER.map(d=>`<button class="chip ${d===dow?"on":""}" style="padding:8px 0;text-align:center" data-rd="${d}">${DSHORT[d]}</button>`).join("")}</div>
   <div class="card" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:center">
-    <div><div class="big">${nd}/${all.length}</div><div class="muted">étapes faites aujourd'hui</div></div>
+    <div><div class="big">${isToday?nd+"/"+all.length:all.length}</div><div class="muted">${isToday?"étapes faites aujourd'hui":"étapes le "+JOURS[dow]}</div></div>
     <div class="pill">${JOURS[dow]}</div></div>
-    <div class="bar"><i style="width:${all.length?nd/all.length*100:0}%;background:var(--green)"></i></div></div>
-  ${blocks.map(b=>`<div class="label">${b.n}</div><div class="card">${b.items.map(it=>`
-    <button class="row ${done.includes(it.id)?"doneTxt":""}" style="width:100%;text-align:left" data-r="${it.id}">
-      <div class="check ${done.includes(it.id)?"on":""}"></div>
-      <div class="main"><div class="t">${it.n}</div><div class="s">${it.d}</div></div></button>`).join("")}</div>`).join("")}
+    ${isToday?`<div class="bar"><i style="width:${all.length?nd/all.length*100:0}%;background:var(--green)"></i></div>`:""}
+    ${extras.length?`<p class="note" style="margin:12px 0 0">Spécial ${JOURS[dow]} : <b style="color:var(--accent)">${extras.join(", ")}</b> (marqué ★ ci-dessous).</p>`:`<p class="note" style="margin:12px 0 0">Jour normal : pas de masque ni de gommage aujourd'hui.</p>`}
+  </div>
+  ${blocks.map(b=>`<div class="label">${b.n}</div><p class="note" style="margin:-2px 4px 8px">${b.hint}</p><div class="card">${b.items.map((it,k)=>`
+    <div class="row ${done.includes(it.id)?"doneTxt":""}" style="align-items:flex-start">
+      <button class="check ${done.includes(it.id)?"on":""}" data-r="${it.id}" ${isToday?"":"disabled style='opacity:.3'"} aria-label="Fait"></button>
+      <button class="main" style="text-align:left" data-ri="${it.id}">
+        <div class="t"><span style="color:var(--sub);font-weight:600">${k+1}.</span> ${it.n}${it.days?'<span class="star"> ★</span>':""}</div>
+        <div class="s" style="color:var(--text);opacity:.85">${it.p}</div>
+        <div class="s">${it.d}</div></button></div>`).join("")}</div>`).join("")}
   <div class="label">Coupe visée</div>
   <div class="card"><div class="row"><div class="main"><div class="t">Dessus</div><div class="s">Long, beaucoup de couches, effilé, frange vers l'arrière</div></div></div>
   <div class="row"><div class="main"><div class="t">Côtés</div><div class="s">Courts et propres, oreilles dégagées, base 투블럭, pas de dégradé à la peau</div></div></div></div>
-  <p class="note">La liste s'adapte au jour : shampoing mer/sam, masque cheveux sam, gommage mer/dim, BHA les autres jours.</p>`;
-  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const a=S.checks[key]=S.checks[key]||[];const i=a.indexOf(b.dataset.r);i<0?a.push(b.dataset.r):a.splice(i,1);save();rRoutines()});
+  <p class="note">Touche un jour en haut pour voir sa routine à l'avance. Touche une étape pour savoir à quoi elle sert. Coche le rond quand c'est fait.</p>`;
+  document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{routDay=+b.dataset.rd;rRoutines()});
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!isToday)return;const a=S.checks[key]=S.checks[key]||[];const i=a.indexOf(b.dataset.r);i<0?a.push(b.dataset.r):a.splice(i,1);save();rRoutines()});
+  document.querySelectorAll("[data-ri]").forEach(b=>b.onclick=()=>{const it=all.find(x=>x.id===b.dataset.ri);
+    $("#sheetTitle").textContent=it.n;
+    $("#sheetBody").innerHTML=`<div class="card"><div class="row"><div class="main"><div class="s">Produit</div><div class="t">${it.p}</div></div></div>
+      <div class="row"><div class="main"><div class="s">Comment</div><div class="t" style="font-size:16px;line-height:1.4">${it.d}</div></div></div>
+      <div class="row"><div class="main"><div class="s">Pourquoi</div><div class="t" style="font-size:16px;line-height:1.4">${it.w}</div></div></div>
+      ${it.days?`<div class="row"><div class="main"><div class="s">Quand</div><div class="t">${it.days.map(d=>JOURS[d]).join(", ")}</div></div></div>`:`<div class="row"><div class="main"><div class="s">Quand</div><div class="t">Tous les jours</div></div></div>`}</div>`;
+    openSheet(null)});
 }
 
 /* ============ PROGRÈS ============ */
@@ -532,7 +548,7 @@ function rProgres(){
       <button class="row" style="width:100%;text-align:left" id="imp"><div class="main"><div class="t" style="color:var(--blue)">Importer des données</div><div class="s">Colle une sauvegarde</div></div></button>
       <button class="row" style="width:100%;text-align:left" id="guide2"><div class="main"><div class="t" style="color:var(--blue)">Revoir le guide</div><div class="s">Ta semaine, quel poids prendre, les sources</div></div></button>
     </div>
-    <p class="note" style="text-align:center">Glow Up · version 4</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
+    <p class="note" style="text-align:center">Glow Up · version 5</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
     $("#exp").onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("Copié dans le presse-papiers")}catch(e){prompt("Copie ce texte :",t)}};
     $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
     $("#guide2").onclick=openGuide;
