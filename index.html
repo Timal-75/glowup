@@ -216,96 +216,207 @@ const dateLong=()=>{const d=new Date();return JOURS[d.getDay()]+" "+d.getDate()+
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
 
 /* ============ NAVIGATION ============ */
-let tab="seance", viewProg=null;
+let tab="seance";
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));render();scrollTo(0,0)});
 function render(){({seance:rSeance,nutrition:rNutrition,routines:rRoutines,progres:rProgres})[tab]()}
 
 /* ============ SÉANCE ============ */
+const WEEK={1:"pushA",2:"pullA",3:"legsA",4:"pushB",5:"pullB",6:"legsB",0:null};
+const DAYORDER=[1,2,3,4,5,6,0];
+const DSHORT={1:"Lun",2:"Mar",3:"Mer",4:"Jeu",5:"Ven",6:"Sam",0:"Dim"};
+const JOURCAP=d=>JOURS[d].charAt(0).toUpperCase()+JOURS[d].slice(1);
+let selDay=new Date().getDay();
+function mondayISO(){const d=new Date();const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function doneThisWeek(pid){const m=mondayISO();return S.logs.some(l=>l.prog===pid&&l.date>=m)}
 function topOf(r){const m=String(r).match(/(\d+)\D*$/);return m?+m[1]:0}
 function lastPerf(exId){for(let i=S.logs.length-1;i>=0;i--){const l=S.logs[i];if(l.ex&&l.ex[exId]&&l.ex[exId].some(s=>s.ok))return {date:l.date,sets:l.ex[exId]}}return null}
+function est1rm(sets){return Math.max(0,...sets.filter(s=>s.ok&&+s.w&&+s.r).map(s=>+s.w*(1+(+s.r)/30)))}
 function suggestion(exId,reps){
-  const lp=lastPerf(exId); if(!lp) return "Première fois : prends un poids qui te laisse 1–2 reps en réserve.";
-  const done=lp.sets.filter(s=>s.ok); const w=Math.max(...lp.sets.map(s=>+s.w||0));if(!w) return "Garde le même poids et ajoute des reps.";
-  if(done.length&&done.every(s=>+s.r>=topOf(reps))) return `Tu as fait le haut de la fourchette → monte à ${w+ (w>=20?2.5:1)} kg.`;
-  return `Garde ${w} kg et ajoute des reps.`;
+  const lp=lastPerf(exId); if(!lp) return "Première fois : prends un poids qui te laisse 1–2 reps en réserve à chaque série.";
+  const done=lp.sets.filter(s=>s.ok); const w=Math.max(...lp.sets.map(s=>+s.w||0));
+  if(!w) return "Garde le même poids et essaie d'ajouter des reps.";
+  if(exId==="dips"){if(done.length&&done.every(s=>+s.r>=topOf(reps)))return `Tu as réussi toutes les reps → baisse l'aide de la machine à ${Math.max(0,w-2)} kg (moins d'aide = plus dur). À 0 kg, fais-les au poids du corps.`;return `Garde ${w} kg d'aide et essaie de faire 1 rep de plus.`}
+  if(done.length&&done.every(s=>+s.r>=topOf(reps))) return `Dernière fois tu as fait le haut de la fourchette partout → aujourd'hui monte à ${w+(w>=20?2.5:1)} kg.`;
+  return `Garde ${w} kg et essaie de faire 1 rep de plus par série.`;
 }
-function curProg(){return viewProg?PROG.find(p=>p.id===viewProg):PROG[S.next%PROG.length]}
+function curProg(){const id=WEEK[selDay];return id?PROG.find(p=>p.id===id):null}
 function draftFor(p){if(!S.draft||S.draft.prog!==p.id){S.draft={prog:p.id,date:today(),ex:{}}}return S.draft}
 function exDone(d,exId,sets){const a=d.ex[exId];return a&&a.filter(s=>s.ok).length>=sets}
+function weekStrip(){
+  const t=new Date().getDay();
+  return `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:12px">${DAYORDER.map(d=>{
+    const pid=WEEK[d]; const p=pid&&PROG.find(x=>x.id===pid); const dn=pid&&doneThisWeek(pid);
+    const on=d===selDay;
+    return `<button data-day="${d}" style="background:${on?"var(--text)":"var(--card)"};color:${on?"#000":"var(--text)"};border-radius:12px;padding:8px 0 7px;text-align:center;${d===t&&!on?"box-shadow:inset 0 0 0 1.5px var(--accent);":""}">
+      <div style="font-size:11px;font-weight:600;opacity:.65">${DSHORT[d]}</div>
+      <div style="font-size:12px;font-weight:700;margin-top:3px;white-space:nowrap">${p?p.n.replace("Jambes","Jamb."):"Repos"}</div>
+      <div style="height:6px;margin-top:4px;display:flex;justify-content:center">${dn?`<span class="dot" style="width:6px;height:6px;background:var(--green)"></span>`:""}</div></button>`}).join("")}</div>`;
+}
 function rSeance(){
-  const p=curProg(); const d=(S.draft&&S.draft.prog===p.id)?S.draft:{ex:{}};
+  const t=new Date().getDay(); const p=curProg();
+  let html=`<div class="top" style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="date">${dateLong()}</div><h1>Séance</h1></div>
+    <button id="help" class="small-btn" style="margin-bottom:16px">Guide</button></div>`;
+  if(!S.seenGuide) html+=`<div class="card" style="padding:16px;margin-bottom:14px">
+    <div style="font-weight:700;font-size:17px;margin-bottom:8px">Comment ça marche</div>
+    <ol class="cues" style="margin:0 -16px"><li><span>1</span>Chaque jour a sa séance : lundi Push A, mardi Pull A… Le dimanche, repos.</li>
+    <li><span>2</span>Touche un exercice : tu vois comment le faire (+ vidéo) et tu notes tes kg et reps.</li>
+    <li><span>3</span>Coche chaque série : le chrono de repos démarre tout seul.</li>
+    <li><span>4</span>À la fin, « Enregistrer la séance » : tes perfs vont dans Progrès et l'appli te dit quand monter le poids.</li></ol>
+    <button class="btn" id="gotit" style="margin-top:10px">J'ai compris</button></div>`;
+  html+=`<div class="label" style="margin-top:4px">Ta semaine · touche un jour</div>`+weekStrip();
+  if(!p){
+    html+=`<div class="hero" style="--hc:#3A3A3C"><div class="k">${selDay===t?"Aujourd'hui":JOURCAP(selDay)}</div><div class="n">Repos</div>
+      <div class="d">Les muscles grandissent pendant le repos. Mange bien et dors 7–8 h.</div></div>
+      <p class="note">Demain lundi : <b style="color:var(--text)">Push A</b>. Tu as raté une séance cette semaine ? Touche son jour au-dessus pour la faire en rattrapage.</p>`;
+    $("#view").innerHTML=html; bindSeance(); return;
+  }
+  const d=(S.draft&&S.draft.prog===p.id)?S.draft:{ex:{}};
   const nDone=p.ex.filter(([id,s])=>exDone(d,id,s)).length;
   const nSets=p.ex.reduce((a,e)=>a+e[1],0);
-  const isNext=p.id===PROG[S.next%PROG.length].id;
-  $("#view").innerHTML=`
-  <div class="top"><div class="date">${dateLong()}</div><h1>Séance</h1></div>
-  <div class="chips">${PROG.map(x=>`<button class="chip ${x.id===p.id?"on":""}" data-p="${x.id}">${x.n}${x.id===PROG[S.next%PROG.length].id?" •":""}</button>`).join("")}</div>
-  <div class="hero" style="--hc:${p.hc};margin-top:12px">
-    <div class="k">${isNext?"À faire maintenant":"Autre séance"}</div>
+  const status=doneThisWeek(p.id)?"✓ Déjà faite cette semaine":selDay===t?"Aujourd'hui":(DAYORDER.indexOf(selDay)<DAYORDER.indexOf(t)?"Rattrapage":"À venir");
+  html+=`<div class="hero" style="--hc:${p.hc}">
+    <div class="k">${JOURCAP(selDay)} · ${status}</div>
     <div class="n">${p.n}</div><div class="d">${p.sub}</div>
-    <div class="stats"><div><b>${p.ex.length}</b>exercices</div><div><b>${nSets}</b>séries</div><div><b>${nDone}/${p.ex.length}</b>faits</div></div>
+    <div class="stats"><div><b>${p.ex.length}</b>exercices</div><div><b>${nSets}</b>séries</div><div><b>~75</b>min</div><div><b>${nDone}/${p.ex.length}</b>faits</div></div>
   </div>
-  <div class="label">Exercices · touche pour le tuto et noter</div>
+  <div class="label">Exercices dans l'ordre · touche pour le tuto et noter</div>
   <div class="card">${p.ex.map(([id,s,r],i)=>{const e=EX[id];const lp=lastPerf(id);return `
     <button class="row" style="width:100%;text-align:left" data-ex="${id}" data-i="${i}">
       <div class="num ${exDone(d,id,s)?"done":""}">${exDone(d,id,s)?"✓":i+1}</div>
       <div class="main"><div class="t">${e.n}${e.star?'<span class="star">★</span>':""}</div>
-      <div class="s">${s} × ${r}${lp?` · dernière fois ${Math.max(...lp.sets.map(x=>+x.w||0))} kg`:""}</div></div>
+      <div class="s">${s} séries de ${r} reps${lp?` · dernière fois ${Math.max(...lp.sets.map(x=>+x.w||0))} kg`:""}</div></div>
       <span class="chev">›</span></button>`}).join("")}</div>
-  <p class="note">★ zone prioritaire pour remplir le t-shirt. Repos 2 min max sur les gros exos, 1 min sur les petits. Séance 21h40 → 23h.</p>
-  <button class="btn" id="finish">Terminer la séance</button>
-  <p class="note">En retard ? Garde les 2 premiers exos et les ★. Séance ratée : on ne saute rien, on fait la suivante dans l'ordre.</p>`;
-  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{viewProg=b.dataset.p;rSeance()});
+  <p class="note">★ = zone prioritaire pour remplir le t-shirt (épaules, haut des pecs, dos, bras). Ne les saute jamais.</p>
+  <button class="btn" id="finish">Enregistrer la séance</button>
+  <p class="note">À faire à la fin : sauvegarde tes kg et reps dans ton historique (onglet Progrès) et prépare les conseils de la prochaine fois (« monte à … kg »). Si tu n'enregistres pas, rien n'est perdu tant que tu n'as pas commencé une autre séance.</p>
+  <div class="label">Rappels</div>
+  <div class="card">
+    <div class="row"><div class="main"><div class="t">Horaire</div><div class="s">21h40 → 23h · repos 2 min max sur les gros exos, 1 min sur les petits · pas de téléphone entre les séries</div></div></div>
+    <div class="row"><div class="main"><div class="t">En retard ?</div><div class="s">Garde les 2 premiers exercices et ceux avec ★, coupe le reste</div></div></div>
+    <div class="row"><div class="main"><div class="t">Séance ratée ?</div><div class="s">Touche son jour dans la semaine et fais-la le lendemain, ou laisse tomber et reprends normalement</div></div></div>
+  </div>`;
+  $("#view").innerHTML=html; bindSeance();
   document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>openEx(p,+b.dataset.i));
   $("#finish").onclick=()=>finish(p);
+}
+function bindSeance(){
+  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{selDay=+b.dataset.day;rSeance()});
+  $("#help").onclick=openGuide;
+  const g=$("#gotit"); if(g) g.onclick=()=>{S.seenGuide=true;save();rSeance()};
 }
 function finish(p){
   const d=S.draft&&S.draft.prog===p.id?S.draft:null;
   const any=d&&Object.values(d.ex).some(a=>a.some(s=>s.ok));
-  if(!any){toast("Note au moins une série d'abord");return}
+  if(!any){toast("Coche au moins une série avant d'enregistrer");return}
   const ex={};for(const [k,a] of Object.entries(d.ex)){const f=a.filter(s=>s.ok);if(f.length)ex[k]=f}
-  S.logs.push({date:today(),prog:p.id,ex});
-  const idx=PROG.findIndex(x=>x.id===p.id); S.next=(idx+1)%PROG.length; S.draft=null; viewProg=null; save();
-  toast("Séance enregistrée 💪"); rSeance(); scrollTo(0,0);
+  S.logs.push({date:today(),prog:p.id,ex}); S.draft=null; save();
+  toast("Séance enregistrée 💪 Voir dans Progrès"); rSeance(); scrollTo(0,0);
+}
+function openGuide(){
+  $("#sheetTitle").textContent="Guide";
+  $("#sheetBody").innerHTML=`
+  <div class="label">Ta semaine</div>
+  <div class="card">${DAYORDER.map(d=>{const p=WEEK[d]&&PROG.find(x=>x.id===WEEK[d]);return `<div class="row"><div class="main"><div class="t">${JOURCAP(d)}</div><div class="s">${p?p.sub:"Repos"}</div></div><span class="pill">${p?p.n:"Repos"}</span></div>`}).join("")}</div>
+  <p class="note">Push = muscles qui poussent (pecs, épaules, triceps). Pull = muscles qui tirent (dos, biceps). Chaque muscle travaille 2 fois par semaine.</p>
+  <div class="label">Pendant la séance</div>
+  <div class="card"><ol class="cues">
+    <li><span>1</span>Fais les exercices dans l'ordre de la liste.</li>
+    <li><span>2</span>Touche l'exercice : lis les 3 étapes, regarde la vidéo si besoin.</li>
+    <li><span>3</span>Note le poids (kg) et les reps de chaque série, puis coche-la : le chrono de repos démarre.</li>
+    <li><span>4</span>Le poids de la dernière fois est déjà rempli, et un conseil te dit si tu dois monter.</li>
+    <li><span>5</span>À la fin : « Enregistrer la séance ».</li></ol></div>
+  <div class="label">Quel poids prendre</div>
+  <div class="card"><ol class="cues">
+    <li><span>•</span>Un poids qui te laisse 1–2 reps « en réserve » : tu pourrais en faire encore 1 ou 2, pas plus.</li>
+    <li><span>•</span>« 4 séries de 6–8 » : tu vises entre 6 et 8 reps à chaque série.</li>
+    <li><span>•</span>Quand tu fais le haut de la fourchette (8) sur toutes les séries → +2,5 kg à la barre, +1–2 kg aux haltères ou à la poulie la fois suivante.</li>
+    <li><span>•</span>Toutes les 8 semaines, ou si tu es cramé : 1 semaine à −30 % de poids.</li></ol></div>
+  <div class="label">Séries par semaine sur les zones ★</div>
+  <div class="card">
+    <div class="row"><div class="main"><div class="t">Milieu d'épaule</div><div class="s">Carrure, le maillot qui tire aux épaules</div></div><span class="pill">11</span></div>
+    <div class="row"><div class="main"><div class="t">Haut des pecs</div><div class="s">Les pecs qui ressortent du maillot</div></div><span class="pill">11</span></div>
+    <div class="row"><div class="main"><div class="t">Largeur du dos</div><div class="s">La forme en V</div></div><span class="pill">18</span></div>
+    <div class="row"><div class="main"><div class="t">Biceps / triceps</div><div class="s">Les bras qui remplissent les manches</div></div><span class="pill">13 / 11</span></div>
+  </div>
+  <div class="label">Pourquoi ce programme (sources)</div>
+  <div class="card">
+    <a class="row link" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/27102172/"><div class="main"><div class="t">Chaque muscle 2×/semaine</div><div class="s">Schoenfeld et al., Sports Med 2016</div></div><span class="chev">›</span></a>
+    <a class="row link" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/27433992/"><div class="main"><div class="t">≥ 10 séries par muscle et par semaine</div><div class="s">Schoenfeld et al., J Sports Sci 2017</div></div><span class="chev">›</span></a>
+    <a class="row link" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/"><div class="main"><div class="t">~1,6 g de protéines par kg et par jour</div><div class="s">Morton et al., Br J Sports Med 2018</div></div><span class="chev">›</span></a>
+  </div>`;
+  openSheet(null);
 }
 
 /* ---- fiche exercice ---- */
+const YT={incBarre:"kQtx01Qz6s8",coucheHalt:"Y_7aHqXeCfQ",militaireHalt:"WKEl69bIGus",latHalt:"WJm9zA2NY8E",dips:"8NDyPgEy84E",tricepsCorde:"vPeQu_L-1n0",
+tractions:"Y44dJcTEhJE",rowingBarre:"kBWAon7ItDw",tirageNeutre:"ywhh5jbw1PI",latPoulie:"Z5FA9aq3L6A",curlBarre:"lY4KlhILM2I",curlMarteau:"zC3nLlEvin4",
+squat:"QLbMsabhBqY",presse:"K5n2vg3oZa4",legCurl:"SbSNUXPRkc8",mollets:"ucy86plaufg",relevesSusp:"O7iDA3ory-w",crunchPoulie:"NJQROeaBiVE",
+incHalt:"OC7Qs_SAO2E",coucheBarre:"XFKZ6Yw8XbE",ecartePoulie:"Jiz0Vzdwx_Y",tricepsTete:"ny7Xx1CYkVg",pushdown:"8JBHlaS7Dkk",
+tirageLarge:"j6KuKd_N8uU",rowingHalt:"ufhQhwyrx-4",pullover:"o6LIKji8TCk",facePull:"eTCBSFlCJ_s",curlIncline:"DCe8f6vMe9A",curlPupitre:"cuoJ5PlgqAI",
+hack:"fE5BWPy7uRc",rdl:"uhghy9pFIPY",bulgares:"1inWmcwKONM",legExt:"o90ocSBDJis",molletsAssis:"arvYK3YwaIc",relevesGainage:"AQ_Rx-7qlSA"};
 let timerInt=null;
+function stepOf(w){return (+w||0)>=20?2.5:1}
 function openEx(p,i){
   const [id,sets,reps,rest]=p.ex[i]; const e=EX[id]; const d=draftFor(p);
-  if(!d.ex[id]){const lp=lastPerf(id);d.ex[id]=Array.from({length:sets},(_, k)=>({w:lp&&lp.sets[k]?lp.sets[k].w:"",r:"",ok:false}))}
   const lp=lastPerf(id);
-  $("#sheetTitle").textContent=e.n;
-  $("#sheetBody").innerHTML=`
-   <div class="muted" style="margin:2px 4px 0">${e.m} · ${sets} séries de ${reps} reps · repos ${rest>=120?"2 min":rest+" s"}</div>
-   <span class="tag" style="margin-left:4px">${esc(suggestion(id,reps))}</span>
-   <div class="label">Comment faire</div>
-   <div class="card"><ol class="cues">${e.c.map((c,k)=>`<li><span>${k+1}</span>${esc(c)}</li>`).join("")}</ol></div>
-   <a class="btn ghost" style="margin-top:10px" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+" technique musculation")}">▶︎ Voir en vidéo</a>
-   <div class="label">Mes séries${lp?` · dernière fois le ${lp.date.split("-").reverse().slice(0,2).join("/")} : ${lp.sets.map(s=>(s.w||"–")+"×"+(s.r||"–")).join(", ")}`:""}</div>
-   <div class="card" id="sets">
-     <div class="set"><div class="h">#</div><div class="h">kg</div><div class="h">reps</div><div></div></div>
-     ${d.ex[id].map((s,k)=>`<div class="set"><div class="num">${k+1}</div>
-      <input inputmode="decimal" placeholder="kg" value="${esc(s.w)}" data-k="${k}" data-f="w">
-      <input inputmode="numeric" placeholder="${reps}" value="${esc(s.r)}" data-k="${k}" data-f="r">
-      <button class="check ${s.ok?"on":""}" data-ok="${k}" aria-label="Série faite"></button></div>`).join("")}
-   </div>
-   <div class="timer"><div><div class="muted" style="font-size:13px">Repos</div><div class="tv" id="tv">${fmt(rest)}</div></div>
-     <button class="small-btn" id="tgo">Lancer</button></div>
-   <p class="note">Remplis kg et reps, puis coche la série : le chrono de repos démarre tout seul.</p>`;
-  const arr=d.ex[id];
-  $("#sheetBody").querySelectorAll("input").forEach(inp=>inp.oninput=()=>{arr[+inp.dataset.k][inp.dataset.f]=inp.value.replace(",",".");save()});
-  $("#sheetBody").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{
-    const k=+b.dataset.ok; const s=arr[k];
-    if(!s.ok&&s.r===""){const ph=$("#sheetBody").querySelector(`input[data-k="${k}"][data-f="r"]`);s.r=String(topOf(reps)||"");ph.value=s.r;}
-    s.ok=!s.ok; b.classList.toggle("on",s.ok); save(); if(s.ok) startTimer(rest); else stopTimer();
-  });
-  $("#tgo").onclick=()=>startTimer(rest);
-  openSheet(()=>{stopTimer();rSeance()});
+  if(!d.ex[id]){let w0=lp?String(Math.max(...lp.sets.map(x=>+x.w||0))||""):"";
+    if(lp&&w0&&lp.sets.every(x=>+x.r>=topOf(reps))){const w=+w0;w0=String(id==="dips"?Math.max(0,w-2):w+(w>=20?2.5:1))}
+    d.ex[id]=Array.from({length:sets},()=>({w:w0,r:String(topOf(reps)||""),ok:false}))}
+  const arr=d.ex[id]; save();
+  const isDips=id==="dips"; const unit=isDips?"kg d'aide":"kg";
+  const draw=()=>{
+    const cur=arr.findIndex(s=>!s.ok); const all=cur<0; const s=all?null:arr[cur];
+    const nextEx=p.ex[i+1];
+    $("#sheetTitle").textContent=e.n;
+    $("#sheetBody").innerHTML=`
+     <div class="muted" style="margin:2px 4px 0">${e.m} · ${sets} séries de ${reps} reps · repos ${rest>=120?"2 min":rest+" s"}</div>
+     <span class="tag" style="margin-left:4px">💡 ${esc(suggestion(id,reps))}</span>
+     ${all?`
+     <div class="card" style="padding:22px 16px;margin-top:14px;text-align:center">
+       <div style="font-size:44px">✅</div><div style="font-size:20px;font-weight:700;margin-top:6px">Exercice terminé</div>
+       <div class="muted" style="margin-top:4px">${arr.map(x=>x.w+"×"+x.r).join(" · ")}</div></div>
+     ${nextEx?`<button class="btn" id="nextEx" style="margin-top:12px">Exercice suivant : ${EX[nextEx[0]].n} →</button>`:`<button class="btn" id="closeAll" style="margin-top:12px">C'était le dernier → enregistrer la séance</button>`}`
+     :`
+     <div class="card" style="padding:16px;margin-top:14px">
+       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">Série ${cur+1} <span style="color:var(--sub);font-weight:500">sur ${sets}</span></b>
+       <span class="pill">${lp?"Dernière fois : "+(lp.sets[cur]||lp.sets[lp.sets.length-1]).w+" × "+(lp.sets[cur]||lp.sets[lp.sets.length-1]).r:"Première fois"}</span></div>
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+         ${["w","r"].map(f=>`<div style="background:var(--card2);border-radius:14px;padding:10px;text-align:center">
+           <div class="muted" style="font-size:13px">${f==="w"?"Poids ("+unit+")":"Répétitions"}</div>
+           <input id="in_${f}" inputmode="decimal" value="${esc(s[f])}" placeholder="${f==="w"?"0":reps}" style="width:100%;background:none;border:0;text-align:center;font-size:40px;font-weight:700;outline:none;padding:4px 0">
+           <div style="display:flex;gap:8px"><button class="small-btn" style="flex:1;font-size:20px;padding:6px 0" data-st="${f}" data-dv="-1">−</button><button class="small-btn" style="flex:1;font-size:20px;padding:6px 0" data-st="${f}" data-dv="1">+</button></div></div>`).join("")}
+       </div>
+       <button class="btn" id="doneSet" style="margin-top:14px;background:var(--green)">✓ Série ${cur+1} faite</button>
+       <p class="note" style="margin:10px 0 0;text-align:center">Ajuste avec − / + si besoin, puis appuie après ta série. Le chrono de repos se lance.</p>
+     </div>`}
+     <div class="timer" id="timerBox" style="${timerInt?"":"display:none"}"><div><div class="muted" style="font-size:13px">Repos avant la prochaine série</div><div class="tv" id="tv">${fmt(rest)}</div></div>
+       <button class="small-btn" id="tstop">Passer</button></div>
+     ${arr.some(x=>x.ok)?`<div class="label">Séries faites · touche pour corriger</div><div class="card">${arr.map((x,k)=>x.ok?`<button class="row" style="width:100%;text-align:left" data-undo="${k}"><div class="num done">✓</div><div class="main"><div class="t">${x.w} ${unit} × ${x.r}</div><div class="s">Série ${k+1}</div></div><span class="muted" style="font-size:13px">Annuler</span></button>`:"").join("")}</div>`:""}
+     <div class="label">Comment faire</div>
+     <div class="card"><ol class="cues">${e.c.map((c,k)=>`<li><span>${k+1}</span>${esc(c)}</li>`).join("")}</ol></div>
+     <div class="card" id="vidBox" style="margin-top:10px;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#000">
+       ${YT[id]?`<button id="playVid" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text)"><span style="width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#000;font-size:22px">▶︎</span><span style="font-weight:600">Voir la démo vidéo</span><span class="muted" style="font-size:12px">en anglais — regarde le mouvement</span></button>`:""}
+     </div>
+     <a class="link" style="display:block;text-align:center;margin:10px 0 0;font-size:14px" target="_blank" rel="noopener" href="${YT[id]?"https://www.youtube.com/watch?v="+YT[id]:"https://www.youtube.com/results?search_query="+encodeURIComponent(e.n+" technique musculation")}">Ouvrir dans YouTube</a>
+     ${id!=="dips"&&lp&&est1rm(lp.sets)?`<p class="note" style="text-align:center">Ton max estimé sur cet exercice : ${Math.round(est1rm(lp.sets))} kg</p>`:""}`;
+    const body=$("#sheetBody");
+    body.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{const f=b.dataset.st;const inp=$("#in_"+f);let v=parseFloat((inp.value||"0").replace(",","."))||0;
+      v=f==="w"?Math.max(0,+(v+(+b.dataset.dv)*stepOf(v||lp&&lp.sets[0].w)).toFixed(1)):Math.max(0,v+(+b.dataset.dv));inp.value=String(v);s[f]=String(v);save()});
+    ["w","r"].forEach(f=>{const inp=$("#in_"+f);if(inp)inp.oninput=()=>{s[f]=inp.value.replace(",",".");save()}});
+    const ds=$("#doneSet"); if(ds) ds.onclick=()=>{if(s.w===""&&!isDips){toast("Indique le poids");return}if(!s.r){toast("Indique les reps");return}
+      s.ok=true; arr.forEach(x=>{if(!x.ok){x.w=s.w}}); save(); if(arr.some(x=>!x.ok)){draw();startTimer(rest)}else{stopTimer();draw()} try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+    body.querySelectorAll("[data-undo]").forEach(b=>b.onclick=()=>{arr[+b.dataset.undo].ok=false;stopTimer();save();draw()});
+    const ts=$("#tstop"); if(ts) ts.onclick=()=>{stopTimer();$("#timerBox").style.display="none"};
+    const pv=$("#playVid"); if(pv) pv.onclick=()=>{$("#vidBox").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${YT[id]}?autoplay=1&playsinline=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`};
+    const ne=$("#nextEx"); if(ne) ne.onclick=()=>{stopTimer();openEx(p,i+1)};
+    const ca=$("#closeAll"); if(ca) ca.onclick=()=>{closeSheet();setTimeout(()=>{const f=$("#finish");f&&f.scrollIntoView({behavior:"smooth",block:"center"})},350)};
+  };
+  draw();
+  if(!$("#sheet").classList.contains("on")) openSheet(()=>{stopTimer();rSeance()}); else $("#sheetBody").scrollTop=0;
 }
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-function startTimer(sec){stopTimer();let t=sec;const tv=$("#tv");tv.textContent=fmt(t);tv.style.color="var(--accent)";
-  timerInt=setInterval(()=>{t--;tv.textContent=fmt(Math.max(t,0));if(t<=0){stopTimer();tv.style.color="var(--green)";tv.textContent="Go !";try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}},1000)}
+function startTimer(sec){stopTimer();let t=sec;const tv=$("#tv");if(!tv)return;const tb=$("#timerBox");if(tb)tb.style.display="";tv.textContent=fmt(t);tv.style.color="var(--accent)";
+  timerInt=setInterval(()=>{t--;if(!document.body.contains(tv)){stopTimer();return}tv.textContent=fmt(Math.max(t,0));if(t<=0){stopTimer();tv.style.color="var(--green)";tv.textContent="Go !";try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}},1000)}
 function stopTimer(){clearInterval(timerInt);timerInt=null}
 
 /* ---- sheet générique ---- */
@@ -361,32 +472,51 @@ function rRoutines(){
 
 /* ============ PROGRÈS ============ */
 let progSeg="poids";
+function exHistory(id){return S.logs.filter(l=>l.ex&&l.ex[id]&&l.ex[id].some(s=>s.ok)).map(l=>{const ok=l.ex[id].filter(s=>s.ok);return {d:l.date,v:Math.max(...ok.map(s=>+s.w||0)),m:est1rm(ok),sets:ok}})}
 function rProgres(){
-  const w=S.weights.slice().sort((a,b)=>a.d<b.d?-1:1);
-  const last=w.length?w[w.length-1].v:null, first=w.length?w[0].v:null;
   $("#view").innerHTML=`
   <div class="top"><div class="date">${dateLong()}</div><h1>Progrès</h1></div>
-  <div class="seg"><button data-s="poids" class="${progSeg==="poids"?"on":""}">Poids</button><button data-s="seances" class="${progSeg==="seances"?"on":""}">Séances</button><button data-s="reglages" class="${progSeg==="reglages"?"on":""}">Réglages</button></div>
+  <div class="seg">${[["poids","Mon poids"],["exos","Mes charges"],["seances","Séances"],["reglages","Réglages"]].map(([k,n])=>`<button data-s="${k}" class="${progSeg===k?"on":""}">${n}</button>`).join("")}</div>
   <div id="pbody"></div>`;
   document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{progSeg=b.dataset.s;rProgres()});
   const pb=$("#pbody");
   if(progSeg==="poids"){
+    const w=S.weights.slice().sort((a,b)=>a.d<b.d?-1:1);
+    const last=w.length?w[w.length-1].v:null, first=w.length?w[0].v:null;
+    let stat="";
+    if(w.length>=2){const dl=w[w.length-1].v-w[w.length-2].v;stat=dl<0.2?"Tu prends moins de 0,2 kg depuis la dernière pesée : ajoute une portion de féculents au dîner.":dl>0.7?"Tu prends vite : c'est bien, garde un œil sur le ventre.":"Bon rythme, continue comme ça."}
     pb.innerHTML=`
     <div class="card" style="padding:16px">
       <div style="display:flex;justify-content:space-between;align-items:flex-end">
-        <div><div class="big">${last!=null?last+" kg":"—"}</div><div class="muted">${first!=null&&w.length>1?((last-first>=0?"+":"")+(last-first).toFixed(1)+" kg depuis le début"):"1 pesée par semaine, le matin à jeun"}</div></div>
+        <div><div class="big">${last!=null?last+" kg":"—"}</div><div class="muted">${first!=null&&w.length>1?((last-first>=0?"+":"")+(last-first).toFixed(1)+" kg depuis le début"):"Pèse-toi 1 fois par semaine, le matin à jeun"}</div></div>
         <div class="pill">obj. +0,25–0,5 kg/sem</div></div>
-      ${chart(w)}
+      ${chart(w," kg")}
     </div>
+    ${stat?`<p class="note">${stat}</p>`:""}
     <div class="label">Nouvelle pesée</div>
     <div class="input-row"><input id="wIn" inputmode="decimal" placeholder="Poids en kg"><button id="wAdd">Ajouter</button></div>
-    ${w.length?`<div class="label">Historique</div><div class="card">${w.slice().reverse().map((x,i,arr)=>{const prev=arr[i+1];const dv=prev?x.v-prev.v:null;return `<div class="row"><div class="main"><div class="t">${x.v} kg</div><div class="s">${x.d.split("-").reverse().join("/")}</div></div>${dv!=null?`<span class="pill" style="color:${dv>=0.2?"var(--green)":dv<0?"var(--red)":"var(--sub)"}">${dv>=0?"+":""}${dv.toFixed(1)}</span>`:""}<button class="chev" data-del="${x.d}" aria-label="Supprimer">×</button></div>`}).join("")}</div>`:""}`;
+    ${w.length?`<div class="label">Historique</div><div class="card">${w.slice().reverse().map((x,i,arr)=>{const prev=arr[i+1];const dv=prev?x.v-prev.v:null;return `<div class="row"><div class="main"><div class="t">${x.v} kg</div><div class="s">${x.d.split("-").reverse().join("/")}</div></div>${dv!=null?`<span class="pill" style="color:${dv>=0.2?"var(--green)":dv<0?"var(--red)":"var(--sub)"}">${dv>=0?"+":""}${dv.toFixed(1)}</span>`:""}<button class="chev" data-del="${x.d}" aria-label="Supprimer" style="padding:6px">×</button></div>`}).join("")}</div>`:""}`;
     $("#wAdd").onclick=()=>{const v=parseFloat($("#wIn").value.replace(",","."));if(!v||v<30||v>200){toast("Poids invalide");return}
       S.weights=S.weights.filter(x=>x.d!==today());S.weights.push({d:today(),v});save();toast("Pesée enregistrée");rProgres()};
     pb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.weights=S.weights.filter(x=>x.d!==b.dataset.del);save();rProgres()});
+  } else if(progSeg==="exos"){
+    const ids=Object.keys(EX).filter(id=>exHistory(id).length);
+    pb.innerHTML=ids.length?`<p class="note">L'évolution de tes poids, exercice par exercice. « Max estimé » = ce que tu pourrais soulever 1 fois, calculé à partir de tes séries (formule d'Epley).</p>
+    <div class="card">${ids.map(id=>{const h=exHistory(id);const a=h[0],z=h[h.length-1];const dv=z.v-a.v;return `<button class="row" style="width:100%;text-align:left" data-hx="${id}">
+      <div class="main"><div class="t">${EX[id].n}</div><div class="s">Dernier : ${z.v} kg${id==="dips"?" d'aide":" · max estimé "+Math.round(z.m)+" kg"} · ${h.length} séance${h.length>1?"s":""}</div></div>
+      ${h.length>1?`<span class="pill" style="color:${dv>0?"var(--green)":"var(--sub)"}">${dv>0?"+":""}${dv} kg</span>`:""}<span class="chev">›</span></button>`}).join("")}</div>`
+      :`<p class="note" style="text-align:center;margin-top:40px">Enregistre ta première séance pour voir l'évolution de tes charges ici.</p>`;
+    pb.querySelectorAll("[data-hx]").forEach(b=>b.onclick=()=>{const id=b.dataset.hx;const h=exHistory(id);
+      $("#sheetTitle").textContent=EX[id].n;
+      $("#sheetBody").innerHTML=`<div class="card" style="padding:16px"><div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <div><div class="big">${h[h.length-1].v} kg</div><div class="muted">poids le plus lourd de la dernière séance</div></div>
+        <div style="text-align:right"><div class="big" style="font-size:24px">${Math.round(h[h.length-1].m)} kg</div><div class="muted">max estimé</div></div></div>
+        ${chart(h.map(x=>({d:x.d,v:x.v}))," kg","La courbe apparaît après 2 séances avec cet exercice.")}</div>
+        <div class="label">Détail</div><div class="card">${h.slice().reverse().map(x=>`<div class="row"><div class="main"><div class="t">${x.d.split("-").reverse().join("/")}</div><div class="s">${x.sets.map(s=>(s.w||"–")+" kg × "+(s.r||"–")).join(" · ")}</div></div></div>`).join("")}</div>`;
+      openSheet(null)});
   } else if(progSeg==="seances"){
     const logs=S.logs.slice().reverse();
-    pb.innerHTML=logs.length?`<div class="card">${logs.map((l,li)=>{const p=PROG.find(x=>x.id===l.prog);const n=Object.values(l.ex).reduce((a,s)=>a+s.filter(x=>x.ok||x.r!=="").length,0);return `<button class="row" style="width:100%;text-align:left" data-l="${S.logs.length-1-li}"><div class="dot" style="background:${p?p.c:"#888"}"></div><div class="main"><div class="t">${p?p.n:l.prog}</div><div class="s">${l.date.split("-").reverse().join("/")} · ${n} série${n>1?"s":""}</div></div><span class="chev">›</span></button>`}).join("")}</div>`
+    pb.innerHTML=logs.length?`<div class="card">${logs.map((l,li)=>{const p=PROG.find(x=>x.id===l.prog);const n=Object.values(l.ex).reduce((a,s)=>a+s.length,0);return `<button class="row" style="width:100%;text-align:left" data-l="${S.logs.length-1-li}"><div class="dot" style="background:${p?p.c:"#888"}"></div><div class="main"><div class="t">${p?p.n:l.prog}</div><div class="s">${JOURS[new Date(l.date+"T12:00").getDay()]} ${l.date.split("-").reverse().join("/")} · ${n} série${n>1?"s":""}</div></div><span class="chev">›</span></button>`}).join("")}</div>`
       :`<p class="note" style="text-align:center;margin-top:40px">Aucune séance enregistrée.<br>Termine ta première séance dans l'onglet Séance.</p>`;
     pb.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{const l=S.logs[+b.dataset.l];const p=PROG.find(x=>x.id===l.prog);
       $("#sheetTitle").textContent=(p?p.n:"")+" · "+l.date.split("-").reverse().join("/");
@@ -398,25 +528,18 @@ function rProgres(){
     pb.innerHTML=`
     <div class="label">Sauvegarde</div>
     <div class="card">
-      <button class="row" style="width:100%;text-align:left" id="exp"><div class="main"><div class="t" style="color:var(--blue)">Exporter mes données</div><div class="s">Copie tout (à garder ou à envoyer à Claude)</div></div></button>
+      <button class="row" style="width:100%;text-align:left" id="exp"><div class="main"><div class="t" style="color:var(--blue)">Exporter mes données</div><div class="s">Copie tout (à garder dans tes notes ou à envoyer à Claude)</div></div></button>
       <button class="row" style="width:100%;text-align:left" id="imp"><div class="main"><div class="t" style="color:var(--blue)">Importer des données</div><div class="s">Colle une sauvegarde</div></div></button>
+      <button class="row" style="width:100%;text-align:left" id="guide2"><div class="main"><div class="t" style="color:var(--blue)">Revoir le guide</div><div class="s">Ta semaine, quel poids prendre, les sources</div></div></button>
     </div>
-    <div class="label">Prochaine séance</div>
-    <div class="chips">${PROG.map((x,i)=>`<button class="chip ${i===S.next%PROG.length?"on":""}" data-nx="${i}">${x.n}</button>`).join("")}</div>
-    <p class="note">Tes données restent sur ce téléphone. Exporte de temps en temps : si tu vides les données de Safari, elles disparaissent.</p>
-    <div class="label">Base scientifique</div>
-    <div class="card">
-      <a class="row link" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/27102172/"><div class="main"><div class="t">Fréquence : 2×/semaine par muscle</div><div class="s">Schoenfeld et al., Sports Med 2016</div></div><span class="chev">›</span></a>
-      <a class="row link" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/27433992/"><div class="main"><div class="t">Volume : ≥ 10 séries/muscle/semaine</div><div class="s">Schoenfeld et al., J Sports Sci 2017</div></div><span class="chev">›</span></a>
-      <a class="row link" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/"><div class="main"><div class="t">Protéines : ~1,6 g/kg/jour</div><div class="s">Morton et al., Br J Sports Med 2018</div></div><span class="chev">›</span></a>
-    </div>`;
+    <p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
     $("#exp").onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("Copié dans le presse-papiers")}catch(e){prompt("Copie ce texte :",t)}};
-    $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],next:0,checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
-    pb.querySelectorAll("[data-nx]").forEach(b=>b.onclick=()=>{S.next=+b.dataset.nx;S.draft=null;viewProg=null;save();toast("Prochaine séance : "+PROG[S.next].n);rProgres()});
+    $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
+    $("#guide2").onclick=openGuide;
   }
 }
-function chart(w){
-  if(w.length<2) return `<p class="note" style="margin:14px 0 0">Le graphique apparaît après 2 pesées.</p>`;
+function chart(w,u,msg){u=u||"";
+  if(w.length<2) return `<p class="note" style="margin:14px 0 0">${msg||"Le graphique apparaît après 2 pesées."}</p>`;
   const W=320,H=150,P=24; const vs=w.map(x=>x.v); let mn=Math.min(...vs)-1, mx=Math.max(...vs)+1;
   const X=i=>P+(W-2*P)*i/(w.length-1), Y=v=>H-P-(H-2*P)*(v-mn)/(mx-mn);
   const pts=w.map((x,i)=>`${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(" ");
@@ -432,6 +555,8 @@ function chart(w){
 /* ============ INIT ============ */
 // nettoyage des coches de plus de 14 jours
 (()=>{const lim=new Date();lim.setDate(lim.getDate()-14);const l=lim.toISOString().slice(0,10);for(const k in S.checks){if(k.slice(1)<l)delete S.checks[k]}save()})();
+if(!S.seeded){S.seeded=true;if(!S.logs.length){const st=(w,r,n)=>Array.from({length:n},()=>({w:String(w),r:String(r),ok:true}));
+  S.logs.push({date:"2026-11-02",prog:"pushA",ex:{coucheBarre:st(40,9,4),incBarre:st(40,9,4),dips:st(9,10,4),tricepsCorde:st(11.5,10,4)}})}save()}
 render();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
