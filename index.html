@@ -422,7 +422,7 @@ function stopTimer(){clearInterval(timerInt);timerInt=null}
 /* ---- sheet générique ---- */
 let onClose=null;
 function openSheet(cb){onClose=cb;$("#scrim").classList.add("on");$("#sheet").classList.add("on");$("#sheetBody").scrollTop=0}
-function closeSheet(){$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(onClose){const f=onClose;onClose=null;f()}}
+function closeSheet(){$("#sheetBody").querySelectorAll("iframe").forEach(f=>{f.src="about:blank";f.remove()});$("#scrim").classList.remove("on");$("#sheet").classList.remove("on");if(onClose){const f=onClose;onClose=null;f()}}
 $("#scrim").onclick=closeSheet;$("#sheetClose").onclick=closeSheet;
 
 /* ============ NUTRITION ============ */
@@ -532,7 +532,7 @@ function rProgres(){
       <button class="row" style="width:100%;text-align:left" id="imp"><div class="main"><div class="t" style="color:var(--blue)">Importer des données</div><div class="s">Colle une sauvegarde</div></div></button>
       <button class="row" style="width:100%;text-align:left" id="guide2"><div class="main"><div class="t" style="color:var(--blue)">Revoir le guide</div><div class="s">Ta semaine, quel poids prendre, les sources</div></div></button>
     </div>
-    <p class="note" style="text-align:center">Glow Up · version 3</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
+    <p class="note" style="text-align:center">Glow Up · version 4</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
     $("#exp").onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("Copié dans le presse-papiers")}catch(e){prompt("Copie ce texte :",t)}};
     $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
     $("#guide2").onclick=openGuide;
