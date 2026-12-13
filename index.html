@@ -167,7 +167,7 @@ const EX = {
   molletsAssis:{n:"Mollets assis",m:"Mollets",c:["Assis, genoux sous le boudin, avant des pieds sur la marche.","Monte au maximum sur la pointe, tiens 1 s.","Descends lentement en étirant."]},
   relevesGainage:{n:"Relevés de jambes + gainage 45 s",m:"Abdos",star:1,c:["Allongé, jambes tendues : monte-les à la verticale puis redescends sans toucher le sol.","Enchaîne avec 45 s de gainage sur les avant-bras.","Corps bien aligné, fessiers et abdos serrés."]},
 };
-const PROG = [
+const PROG_BASE = [
  {id:"pushA",n:"Push A",sub:"Pecs · épaules · triceps",c:"var(--push)",hc:"#0A84FF",ex:[["incBarre",4,"6–8",120],["coucheBarre",3,"6–8",120],["shoulderMachine",3,"8–10",120],["latHalt",4,"12–15",60],["dips",3,"8–12",90],["tricepsCorde",3,"10–12",60]]},
  {id:"pullA",n:"Pull A",sub:"Dos · biceps",c:"var(--pull)",hc:"#248A3D",ex:[["tractions",4,"6–10",120],["tirageLarge",3,"8–10",120],["rowMachine",3,"10",90],["latHalt",3,"12–15",60],["curlBarre",4,"8–10",90],["curlMarteau",3,"10–12",60]]},
  {id:"legsA",n:"Jambes A",sub:"Cuisses · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["squat",4,"6–8",120],["presse",3,"10",120],["legExt",3,"12",60],["legCurl",4,"12",60],["relevesSusp",3,"12",60],["crunchMachine",3,"12",60]]},
@@ -175,6 +175,19 @@ const PROG = [
  {id:"pullB",n:"Pull B",sub:"Dos · biceps · avant-bras",c:"var(--pull)",hc:"#248A3D",ex:[["tirageLarge",4,"8–10",120],["rowMachine",3,"10",90],["tractions",3,"6–10",120],["curlMachine",3,"10–12",60],["curlMarteau",3,"12",60],["avantBras",2,"15",60]]},
  {id:"legsB",n:"Jambes B",sub:"Cuisses · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["presseInclinee",4,"10",120],["squat",3,"8",120],["legExt",3,"12",60],["legCurl",4,"12",60],["relevesSusp",3,"12",60],["crunchMachine",3,"12",60]]},
 ];
+// Progression : on part des exos connus, puis on en introduit de nouveaux toutes les 4 semaines
+const PHASES=[
+ {from:"2026-12-14",n:"Phase 1 · tes exos",d:"Les exercices que tu connais, pour prendre le rythme.",sw:{}},
+ {from:"2027-01-11",n:"Phase 2 · nouveaux exos",d:"4 exercices plus efficaces remplacent des exos de base.",sw:{
+   "pushB:smithIncline":"incHalt","pullA:latHalt":"latPoulie","legsB:squat":"rdl","pullB:curlMachine":"curlIncline"}},
+ {from:"2027-02-08",n:"Phase 3 · niveau au-dessus",d:"Encore 4 changements pour continuer à progresser.",sw:{
+   "pushB:smithIncline":"incHalt","pullA:latHalt":"latPoulie","legsB:squat":"rdl","pullB:curlMachine":"curlIncline",
+   "pushB:pecDeck":"ecartePoulie","pullB:rowMachine":"rowingHalt","legsA:presse":"bulgares","pullB:avantBras":"facePull"}},
+];
+function phaseIdx(){const d=new Date();const t=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");let k=0;PHASES.forEach((p,i)=>{if(t>=p.from)k=i});return k}
+const PH=PHASES[phaseIdx()];
+const PROG=PROG_BASE.map(p=>({...p,ex:p.ex.map(e=>{const r=PH.sw[p.id+":"+e[0]];return r?[r,e[1],e[2],e[3],e[0]]:e})}));
+
 const MEALS = [
  {id:"m1",h:"8h",n:"Shaker gainer + banane",d:"Créatine incluse — tous les jours",k:578,p:38},
  {id:"m2",h:"10h30",n:"Collation",d:"3 pains au lait ou brioche",k:450,p:12},
@@ -244,6 +257,7 @@ function suggestion(exId,reps){
   const done=lp.sets.filter(s=>s.ok); const w=Math.max(...lp.sets.map(s=>+s.w||0));
   if(!w) return "Garde le même poids et essaie d'ajouter des reps.";
   if(exId==="dips"){if(done.length&&done.every(s=>+s.r>=topOf(reps)))return `Tu as réussi toutes les reps → baisse l'aide de la machine à ${Math.max(0,w-2)} kg (moins d'aide = plus dur). À 0 kg, fais-les au poids du corps.`;return `Garde ${w} kg d'aide et essaie de faire 1 rep de plus.`}
+  {const h=exHistory(exId).slice(-3);if(h.length===3&&h.every(x=>x.v===h[0].v)&&h.every(x=>x.sets.reduce((a,z)=>a+(+z.r||0),0)<=h[0].sets.reduce((a,z)=>a+(+z.r||0),0))&&!done.every(s=>+s.r>=topOf(reps)))return `Bloqué depuis 3 séances à ${w} kg : aujourd'hui prends ${Math.round(w*0.9*2)/2} kg et refais toutes les reps proprement, ça relance la progression.`}
   if(done.length&&done.every(s=>+s.r>=topOf(reps))) return `Dernière fois tu as fait le haut de la fourchette partout → aujourd'hui monte à ${w+(w>=20?2.5:1)} kg.`;
   return `Garde ${w} kg et essaie de faire 1 rep de plus par série.`;
 }
@@ -287,11 +301,11 @@ function rSeance(){
     <div class="n">${p.n}</div><div class="d">${p.sub}</div>
     <div class="stats"><div><b>${p.ex.length}</b>exercices</div><div><b>${nSets}</b>séries</div><div><b>~75</b>min</div><div><b>${nDone}/${p.ex.length}</b>faits</div></div>
   </div>
-  <div class="label">Exercices dans l'ordre · touche pour le tuto et noter</div>
+  ${(()=>{const k=phaseIdx();const n=PHASES[k+1];return `<div class="card" style="padding:12px 16px;margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-weight:600">${PHASES[k].n}</div><div class="s" style="color:var(--sub);font-size:13px;margin-top:2px">${n?"Prochains nouveaux exos le "+n.from.split("-").reverse().slice(0,2).join("/"):"Dernière phase : on ajustera ensemble selon tes progrès."}</div></div><span class="pill">${k+1}/${PHASES.length}</span></div></div>`})()}<div class="label">Exercices dans l'ordre · touche pour le tuto et noter</div>
   <div class="card">${p.ex.map(([id,s,r],i)=>{const e=EX[id];const lp=lastPerf(id);return `
     <button class="row" style="width:100%;text-align:left" data-ex="${id}" data-i="${i}">
       <div class="num ${exDone(d,id,s)?"done":""}">${exDone(d,id,s)?"✓":i+1}</div>
-      <div class="main"><div class="t">${e.n}${e.star?'<span class="star">★</span>':""}</div>
+      <div class="main"><div class="t">${e.n}${e.star?'<span class="star">★</span>':""}${p.ex[i][4]?'<span class="tag" style="margin:0 0 0 6px;vertical-align:middle">Nouveau</span>':""}</div>
       <div class="s">${s} séries de ${r} reps${lp?` · dernière fois ${Math.max(...lp.sets.map(x=>+x.w||0))} kg`:""}</div></div>
       <span class="chev">›</span></button>`}).join("")}</div>
   <p class="note">★ = zone prioritaire pour remplir le t-shirt (épaules, haut des pecs, dos, bras). Ne les saute jamais.</p>
@@ -339,7 +353,7 @@ function openGuide(){
     <li><span>•</span>« 4 séries de 6–8 » : tu vises entre 6 et 8 reps à chaque série.</li>
     <li><span>•</span>Quand tu fais le haut de la fourchette (8) sur toutes les séries → +2,5 kg à la barre, +1–2 kg aux haltères ou à la poulie la fois suivante.</li>
     <li><span>•</span>Toutes les 8 semaines, ou si tu es cramé : 1 semaine à −30 % de poids.</li></ol></div>
-  <div class="label">Séries par semaine sur les zones ★</div>
+  <div class="label">Les phases</div><div class="card">${PHASES.map((ph,k)=>`<div class="row"><div class="main"><div class="t">${ph.n}</div><div class="s">À partir du ${ph.from.split("-").reverse().join("/")} · ${ph.d}</div></div>${k===phaseIdx()?'<span class="pill" style="color:var(--accent)">En cours</span>':""}</div>`).join("")}</div><p class="note">Tu commences avec tes exercices habituels. Toutes les 4 semaines, quelques exos sont remplacés par des versions plus efficaces (marqués « Nouveau », avec tuto et vidéo). Le reste ne bouge pas.</p><div class="label">Séries par semaine sur les zones ★</div>
   <div class="card">
     <div class="row"><div class="main"><div class="t">Milieu d'épaule</div><div class="s">Carrure, le maillot qui tire aux épaules</div></div><span class="pill">11</span></div>
     <div class="row"><div class="main"><div class="t">Pecs (dont 8 sur le haut)</div><div class="s">Les pecs qui ressortent du maillot</div></div><span class="pill">19</span></div>
@@ -557,7 +571,7 @@ function rProgres(){
       <button class="row" style="width:100%;text-align:left" id="imp"><div class="main"><div class="t" style="color:var(--blue)">Importer des données</div><div class="s">Colle une sauvegarde</div></div></button>
       <button class="row" style="width:100%;text-align:left" id="guide2"><div class="main"><div class="t" style="color:var(--blue)">Revoir le guide</div><div class="s">Ta semaine, quel poids prendre, les sources</div></div></button>
     </div>
-    <p class="note" style="text-align:center">Glow Up · version 6</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
+    <p class="note" style="text-align:center">Glow Up · version 8</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
     $("#exp").onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("Copié dans le presse-papiers")}catch(e){prompt("Copie ce texte :",t)}};
     $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
     $("#guide2").onclick=openGuide;
