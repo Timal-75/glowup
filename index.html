@@ -122,6 +122,15 @@ a.link{color:var(--blue);text-decoration:none}
 <script>
 /* ============ DONNÉES ============ */
 const EX = {
+  chestPress:{n:"Machine pecs (développé assis guidé)",m:"Pecs",c:["Règle le siège pour que les poignées soient à hauteur du milieu de la poitrine.","Dos collé au dossier, pousse les poignées devant toi jusqu'à presque tendre les bras.","Reviens lentement jusqu'à sentir l'étirement des pecs."]},
+  pecDeck:{n:"Pec deck (machine papillon)",m:"Pecs",c:["Assis dos collé, bras écartés sur les côtés, coudes légèrement fléchis.","Referme les bras droit devant toi en serrant les pecs, tiens 1 s.","Rouvre lentement jusqu'à sentir l'étirement, sans aller trop loin derrière."]},
+  shoulderMachine:{n:"Machine épaules (pousser vers le haut)",m:"Épaules",c:["Règle le siège : poignées à hauteur des épaules.","Pousse vers le haut jusqu'à presque tendre les bras.","Redescends lentement jusqu'à hauteur des oreilles. Dos collé au dossier."]},
+  rowMachine:{n:"Rowing machine (torse contre le support)",m:"Épaisseur du dos",c:["Assis, torse plaqué contre le coussin, bras tendus devant.","Tire les poignées vers toi, tout droit, en serrant les omoplates.","Reviens lentement bras tendus. Le torse ne décolle pas du coussin."]},
+  curlMachine:{n:"Machine biceps",m:"Biceps",star:1,c:["Règle le siège : arrière des bras bien posé sur le pupitre.","Plie les bras en contractant les biceps.","Redescends lentement jusqu'aux bras presque tendus."]},
+  avantBras:{n:"Avant-bras (curl poignets)",m:"Avant-bras",c:["Assis, avant-bras posés sur les cuisses ou un banc, haltère en main, paume vers le haut.","Laisse descendre l'haltère vers les doigts, puis remonte en pliant le poignet.","Mouvement lent, seul le poignet bouge."]},
+  smithIncline:{n:"Développé incliné à la machine guidée",m:"Haut des pecs",star:1,c:["Banc incliné à 30° sous la barre de la machine guidée (Smith).","Descends la barre en contrôle vers le haut de la poitrine, coudes à ~45°.","Pousse sans verrouiller brutalement. La barre est guidée : tu peux te concentrer sur les pecs."]},
+  crunchMachine:{n:"Crunch à la machine (abdos)",m:"Abdos",star:1,c:["Assis, pieds calés, mains sur les poignées.","Enroule le buste vers l'avant en contractant les abdos, souffle en descendant.","Reviens lentement. Ce sont les abdos qui travaillent, pas les bras."]},
+  presseInclinee:{n:"Presse inclinée (à disques)",m:"Cuisses / fessiers",c:["Dos et fesses collés au siège, pieds largeur d'épaules au milieu du plateau.","Débloque les sécurités, descends jusqu'à ~90° aux genoux.","Pousse sans verrouiller les genoux. Pieds plus hauts = plus de fessiers et arrière des cuisses."]},
   incBarre:{n:"Développé incliné barre",m:"Haut des pecs",star:1,c:["Banc incliné à 30°, omoplates serrées et plaquées contre le banc.","Descends la barre en contrôle jusqu'au haut de la poitrine, coudes à ~45° du corps.","Pousse en expirant sans décoller les fesses ni verrouiller brutalement les coudes."]},
   coucheHalt:{n:"Développé couché haltères",m:"Pecs",c:["Allongé, haltères au-dessus de la poitrine, omoplates serrées.","Descends les haltères sur les côtés de la poitrine, coudes à ~45°.","Remonte en rapprochant légèrement les haltères, sans les cogner."]},
   militaireHalt:{n:"Développé militaire haltères",m:"Épaules",c:["Assis sur un banc dossier droit, haltères à hauteur des oreilles, paumes vers l'avant.","Pousse vers le haut jusqu'à presque tendre les bras.","Redescends lentement à hauteur des oreilles. Garde le dos collé au dossier."]},
@@ -136,7 +145,7 @@ const EX = {
   curlMarteau:{n:"Curl marteau",m:"Biceps + avant-bras",star:1,c:["Haltères tenus comme un marteau (paumes face à face).","Monte en pliant les coudes, coudes fixes.","Redescends lentement. Alterne ou fais les deux bras ensemble."]},
   squat:{n:"Squat",m:"Cuisses / fessiers",c:["Barre sur le haut du dos (pas sur la nuque), pieds largeur d'épaules.","Descends comme pour t'asseoir, genoux dans l'axe des pieds, dos droit.","Remonte en poussant dans tout le pied. Descends au moins cuisses parallèles au sol."]},
   presse:{n:"Presse à cuisses",m:"Cuisses",c:["Dos et fesses bien collés au dossier, pieds largeur d'épaules.","Descends jusqu'à ~90° aux genoux sans décoller le bas du dos.","Pousse sans verrouiller complètement les genoux en haut."]},
-  legCurl:{n:"Leg curl",m:"Ischios (arrière cuisse)",c:["Allongé ou assis à la machine, boudin au-dessus des talons.","Plie les jambes au maximum en contractant l'arrière des cuisses.","Reviens lentement."]},
+  legCurl:{n:"Leg curl (allongé ou assis)",m:"Ischios (arrière cuisse)",c:["Allongé ou assis à la machine, boudin au-dessus des talons (au choix selon la machine libre).","Plie les jambes au maximum en contractant l'arrière des cuisses.","Reviens lentement."]},
   mollets:{n:"Mollets debout",m:"Mollets",c:["Avant des pieds sur une marche ou la machine, talons dans le vide.","Monte le plus haut possible sur la pointe des pieds, tiens 1 s.","Descends lentement jusqu'à bien étirer."]},
   relevesSusp:{n:"Relevés de jambes suspendu",m:"Abdos",star:1,c:["Suspendu à la barre (ou appuyé sur les coudes à la chaise romaine).","Monte les genoux vers la poitrine en enroulant le bassin.","Redescends lentement sans balancer."]},
   crunchPoulie:{n:"Crunch poulie",m:"Abdos",star:1,c:["À genoux face à la poulie haute, corde derrière la tête.","Enroule le buste vers le bas en rapprochant les côtes du bassin.","Remonte lentement. Ce sont les abdos qui tirent, pas les bras."]},
@@ -145,7 +154,7 @@ const EX = {
   ecartePoulie:{n:"Écarté poulie bas → haut",m:"Haut des pecs",star:1,c:["Poulies en position basse, une poignée dans chaque main, un pas en avant.","Monte les mains en arc vers le haut et vers le centre, à hauteur du menton.","Redescends lentement en gardant les bras légèrement fléchis."]},
   tricepsTete:{n:"Extension triceps au-dessus de la tête",m:"Triceps",star:1,c:["Dos à la poulie, corde tenue derrière la tête, coudes pointés vers l'avant.","Tends les bras vers l'avant / le haut.","Reviens lentement en étirant bien l'arrière du bras."]},
   pushdown:{n:"Pushdown barre droite",m:"Triceps",star:1,c:["Poulie haute, barre droite, coudes collés au corps.","Pousse jusqu'à bras tendus.","Remonte lentement jusqu'à 90°."]},
-  tirageLarge:{n:"Tirage vertical prise large",m:"Largeur du dos",star:1,c:["Prise large sur la barre, cuisses calées sous les boudins.","Tire la barre vers le haut de la poitrine en sortant le torse.","Remonte lentement jusqu'à étirer le dos."]},
+  tirageLarge:{n:"Tirage vertical (barre vers la poitrine)",m:"Largeur du dos",star:1,c:["Prise large sur la barre, cuisses calées sous les boudins.","Tire la barre vers le haut de la poitrine en sortant le torse.","Remonte lentement jusqu'à étirer le dos."]},
   rowingHalt:{n:"Rowing haltère un bras",m:"Épaisseur du dos",c:["Un genou et une main sur le banc, dos plat.","Tire l'haltère vers la hanche, coude près du corps.","Redescends en étirant. Change de bras."]},
   pullover:{n:"Pull-over poulie",m:"Largeur du dos",star:1,c:["Face à la poulie haute, barre droite ou corde, bras presque tendus.","Ramène la barre vers les cuisses en arc de cercle, bras tendus.","Remonte lentement jusqu'à sentir l'étirement sous les aisselles."]},
   facePull:{n:"Face pull",m:"Arrière d'épaule",c:["Poulie à hauteur du visage, corde en mains.","Tire la corde vers ton visage en écartant les mains, coudes hauts.","Reviens lentement. Poids léger, mouvement propre."]},
@@ -154,17 +163,17 @@ const EX = {
   hack:{n:"Hack squat ou presse inclinée",m:"Cuisses",c:["Dos bien plaqué, pieds largeur d'épaules sur le plateau.","Descends à ~90° en contrôle.","Pousse sans verrouiller les genoux. Pieds hauts = plus de fessiers."]},
   rdl:{n:"Soulevé de terre roumain",m:"Ischios / fessiers",c:["Debout, barre ou haltères devant les cuisses, genoux légèrement fléchis.","Pousse les fesses vers l'arrière en descendant la barre le long des jambes, dos droit.","Descends jusqu'à sentir l'étirement derrière les cuisses, puis remonte en serrant les fessiers."]},
   bulgares:{n:"Fentes bulgares (par jambe)",m:"Cuisses / fessiers",c:["Pied arrière posé sur un banc, pied avant un grand pas devant.","Descends le genou arrière vers le sol, buste droit.","Remonte en poussant dans le talon avant. Toutes les reps puis change de jambe."]},
-  legExt:{n:"Leg extension",m:"Cuisses",c:["Assis à la machine, boudin sur le bas des tibias.","Tends les jambes et serre 1 s en haut.","Redescends lentement."]},
+  legExt:{n:"Leg extension (lever le coussin)",m:"Cuisses",c:["Assis à la machine, boudin sur le bas des tibias.","Tends les jambes et serre 1 s en haut.","Redescends lentement."]},
   molletsAssis:{n:"Mollets assis",m:"Mollets",c:["Assis, genoux sous le boudin, avant des pieds sur la marche.","Monte au maximum sur la pointe, tiens 1 s.","Descends lentement en étirant."]},
   relevesGainage:{n:"Relevés de jambes + gainage 45 s",m:"Abdos",star:1,c:["Allongé, jambes tendues : monte-les à la verticale puis redescends sans toucher le sol.","Enchaîne avec 45 s de gainage sur les avant-bras.","Corps bien aligné, fessiers et abdos serrés."]},
 };
 const PROG = [
- {id:"pushA",n:"Push A",sub:"Haut des pecs · épaules · triceps",c:"var(--push)",hc:"#0A84FF",ex:[["incBarre",4,"6–8",120],["coucheHalt",3,"8–10",120],["militaireHalt",3,"8–10",120],["latHalt",4,"12–15",60],["dips",3,"8–12",90],["tricepsCorde",3,"10–12",60]]},
- {id:"pullA",n:"Pull A",sub:"Largeur du dos · biceps",c:"var(--pull)",hc:"#248A3D",ex:[["tractions",4,"6–10",120],["rowingBarre",3,"8",120],["tirageNeutre",3,"10",90],["latPoulie",3,"15",60],["curlBarre",4,"8–10",90],["curlMarteau",3,"10–12",60]]},
- {id:"legsA",n:"Jambes A",sub:"Cuisses · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["squat",4,"6–8",120],["presse",3,"10",120],["legCurl",4,"12",60],["mollets",4,"12–15",60],["relevesSusp",3,"12",60],["crunchPoulie",3,"12",60]]},
- {id:"pushB",n:"Push B",sub:"Haut des pecs · épaules · triceps",c:"var(--push)",hc:"#0A84FF",ex:[["incHalt",4,"8–10",120],["coucheBarre",3,"6–8",120],["ecartePoulie",3,"12",60],["latHalt",4,"12–15",60],["tricepsTete",3,"10–12",60],["pushdown",2,"12",60]]},
- {id:"pullB",n:"Pull B",sub:"Largeur du dos · biceps",c:"var(--pull)",hc:"#248A3D",ex:[["tirageLarge",4,"8–10",120],["rowingHalt",3,"10",90],["pullover",3,"12",60],["facePull",3,"15",60],["curlIncline",3,"10",60],["curlPupitre",3,"10–12",60]]},
- {id:"legsB",n:"Jambes B",sub:"Cuisses · fessiers · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["hack",3,"8–10",120],["rdl",3,"8–10",120],["bulgares",3,"8",90],["legExt",3,"12",60],["molletsAssis",4,"15",60],["relevesGainage",3,"12",60]]},
+ {id:"pushA",n:"Push A",sub:"Pecs · épaules · triceps",c:"var(--push)",hc:"#0A84FF",ex:[["incBarre",4,"6–8",120],["coucheBarre",3,"6–8",120],["shoulderMachine",3,"8–10",120],["latHalt",4,"12–15",60],["dips",3,"8–12",90],["tricepsCorde",3,"10–12",60]]},
+ {id:"pullA",n:"Pull A",sub:"Dos · biceps",c:"var(--pull)",hc:"#248A3D",ex:[["tractions",4,"6–10",120],["tirageLarge",3,"8–10",120],["rowMachine",3,"10",90],["latHalt",3,"12–15",60],["curlBarre",4,"8–10",90],["curlMarteau",3,"10–12",60]]},
+ {id:"legsA",n:"Jambes A",sub:"Cuisses · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["squat",4,"6–8",120],["presse",3,"10",120],["legExt",3,"12",60],["legCurl",4,"12",60],["relevesSusp",3,"12",60],["crunchMachine",3,"12",60]]},
+ {id:"pushB",n:"Push B",sub:"Pecs (machines) · épaules · triceps",c:"var(--push)",hc:"#0A84FF",ex:[["smithIncline",4,"8–10",120],["chestPress",3,"8–10",120],["pecDeck",3,"12",60],["militaireHalt",3,"8–10",120],["latHalt",4,"12–15",60],["tricepsCorde",3,"10–12",60]]},
+ {id:"pullB",n:"Pull B",sub:"Dos · biceps · avant-bras",c:"var(--pull)",hc:"#248A3D",ex:[["tirageLarge",4,"8–10",120],["rowMachine",3,"10",90],["tractions",3,"6–10",120],["curlMachine",3,"10–12",60],["curlMarteau",3,"12",60],["avantBras",2,"15",60]]},
+ {id:"legsB",n:"Jambes B",sub:"Cuisses · abdos",c:"var(--legs)",hc:"#D70F45",ex:[["presseInclinee",4,"10",120],["squat",3,"8",120],["legExt",3,"12",60],["legCurl",4,"12",60],["relevesSusp",3,"12",60],["crunchMachine",3,"12",60]]},
 ];
 const MEALS = [
  {id:"m1",h:"8h",n:"Shaker gainer + banane",d:"Créatine incluse — tous les jours",k:578,p:38},
@@ -333,9 +342,9 @@ function openGuide(){
   <div class="label">Séries par semaine sur les zones ★</div>
   <div class="card">
     <div class="row"><div class="main"><div class="t">Milieu d'épaule</div><div class="s">Carrure, le maillot qui tire aux épaules</div></div><span class="pill">11</span></div>
-    <div class="row"><div class="main"><div class="t">Haut des pecs</div><div class="s">Les pecs qui ressortent du maillot</div></div><span class="pill">11</span></div>
-    <div class="row"><div class="main"><div class="t">Largeur du dos</div><div class="s">La forme en V</div></div><span class="pill">18</span></div>
-    <div class="row"><div class="main"><div class="t">Biceps / triceps</div><div class="s">Les bras qui remplissent les manches</div></div><span class="pill">13 / 11</span></div>
+    <div class="row"><div class="main"><div class="t">Pecs (dont 8 sur le haut)</div><div class="s">Les pecs qui ressortent du maillot</div></div><span class="pill">19</span></div>
+    <div class="row"><div class="main"><div class="t">Largeur du dos</div><div class="s">La forme en V</div></div><span class="pill">20</span></div>
+    <div class="row"><div class="main"><div class="t">Biceps / triceps</div><div class="s">Les bras qui remplissent les manches</div></div><span class="pill">13 / 9</span></div>
   </div>
   <div class="label">Pourquoi ce programme (sources)</div>
   <div class="card">
@@ -347,7 +356,7 @@ function openGuide(){
 }
 
 /* ---- fiche exercice ---- */
-const YT={incBarre:"kQtx01Qz6s8",coucheHalt:"Y_7aHqXeCfQ",militaireHalt:"WKEl69bIGus",latHalt:"WJm9zA2NY8E",dips:"8NDyPgEy84E",tricepsCorde:"vPeQu_L-1n0",
+const YT={chestPress:"n8TOta_pfr4",pecDeck:"ybi3NPUK47M",shoulderMachine:"6-FxadmQrSM",rowMachine:"QpLTp2AJ_cI",curlMachine:"x7YQw9JR48o",avantBras:"VGkF2NTtao0",smithIncline:"obiun9YWitM",crunchMachine:"tE-X4SZtAio",presseInclinee:"tRV9hBDT3us",incBarre:"kQtx01Qz6s8",coucheHalt:"Y_7aHqXeCfQ",militaireHalt:"WKEl69bIGus",latHalt:"WJm9zA2NY8E",dips:"8NDyPgEy84E",tricepsCorde:"vPeQu_L-1n0",
 tractions:"Y44dJcTEhJE",rowingBarre:"kBWAon7ItDw",tirageNeutre:"ywhh5jbw1PI",latPoulie:"Z5FA9aq3L6A",curlBarre:"lY4KlhILM2I",curlMarteau:"zC3nLlEvin4",
 squat:"QLbMsabhBqY",presse:"K5n2vg3oZa4",legCurl:"SbSNUXPRkc8",mollets:"ucy86plaufg",relevesSusp:"O7iDA3ory-w",crunchPoulie:"NJQROeaBiVE",
 incHalt:"OC7Qs_SAO2E",coucheBarre:"XFKZ6Yw8XbE",ecartePoulie:"Jiz0Vzdwx_Y",tricepsTete:"ny7Xx1CYkVg",pushdown:"8JBHlaS7Dkk",
@@ -548,7 +557,7 @@ function rProgres(){
       <button class="row" style="width:100%;text-align:left" id="imp"><div class="main"><div class="t" style="color:var(--blue)">Importer des données</div><div class="s">Colle une sauvegarde</div></div></button>
       <button class="row" style="width:100%;text-align:left" id="guide2"><div class="main"><div class="t" style="color:var(--blue)">Revoir le guide</div><div class="s">Ta semaine, quel poids prendre, les sources</div></div></button>
     </div>
-    <p class="note" style="text-align:center">Glow Up · version 5</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
+    <p class="note" style="text-align:center">Glow Up · version 6</p><p class="note">Tes données restent sur ce téléphone, personne d'autre ne les voit. Exporte de temps en temps : si tu effaces les données de Safari, elles disparaissent.</p>`;
     $("#exp").onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);toast("Copié dans le presse-papiers")}catch(e){prompt("Copie ce texte :",t)}};
     $("#imp").onclick=()=>{const t=prompt("Colle ta sauvegarde :");if(!t)return;try{const o=JSON.parse(t);if(!o||typeof o!=="object")throw 0;S=Object.assign({logs:[],checks:{},weights:[],draft:null},o);save();toast("Données importées");rProgres()}catch(e){toast("Sauvegarde invalide")}};
     $("#guide2").onclick=openGuide;
